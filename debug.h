@@ -11,6 +11,7 @@
 // Colors
 
 #define COLOR_DEBUG "\x1b[33m"
+#define COLOR_VERBOSE "\x1b[32m"
 #define COLOR_INFO "\x1b[1m"
 #define COLOR_WARNING "\x1b[35m"
 #define COLOR_ERROR "\x1b[31m"
@@ -33,10 +34,11 @@
 
 typedef enum {
 	LOG_DEBUG = 0,
-	LOG_INFO = 1,
-	LOG_WARNING = 2,
-	LOG_ERROR = 3,
-	LOG_FATAL = 4
+	LOG_VERBOSE = 1,
+	LOG_INFO = 2,
+	LOG_WARNING = 3,
+	LOG_ERROR = 4,
+	LOG_FATAL = 5
 } LogLevel;
 
 typedef enum {
@@ -59,7 +61,9 @@ extern FILE* log_file;
 extern int debug_saved_errno;
 extern LogMode debug_log_mode;
 
-#define SPDEBUG_MAX_STRING_LEN 2048
+#ifndef SPDEBUG_MAX_STRING_LEN
+	#define SPDEBUG_MAX_STRING_LEN 2048
+#endif
 
 // Function prototypes
 
@@ -77,6 +81,8 @@ void debug_print_number_array(void* arr, const char* arr_name, size_t arr_size, 
 
 void debug_print_int(const void* number, int width);
 void debug_print_uint(const void* number, int width);
+void debug_print_long(const void* number, int width);
+void debug_print_long_long(const void* number, int width);
 void debug_print_sizet(const void* number, int width);
 void debug_print_char(const void* number, int width);
 
@@ -88,37 +94,62 @@ void debug_start_raw();
 
 void debug_end_raw();
 
-#ifndef SPNDEBUG
+#ifndef SPDEBUG_DISABLE
 
 	#define $init debug_start_program(NULL)
 	#define $initp(name) debug_start_program((name))
 	
-	#define $debug(fmt, ...) debug_log(LOG_DEBUG, fmt, ##__VA_ARGS__)
+	// Macros for logging
+	#define $log(level, fmt, ...) debug_log(level, fmt, ##__VA_ARGS__)
+
+	#ifdef SPNDEBUG
+		#warning SPNDEBUG now only removes $debug() calls from the code. To remove logging completely, define SPDEBUG_DISABLE.
+		#define $debug(fmt, ...)
+	#else
+		#define $debug(fmt, ...) debug_log(LOG_DEBUG, fmt, ##__VA_ARGS__)
+	#endif
+
+	#define $verbose(fmt, ...) debug_log(LOG_VERBOSE, fmt, ##__VA_ARGS__)
 	#define $info(fmt, ...) debug_log(LOG_INFO, fmt, ##__VA_ARGS__)
 	#define $warn(fmt, ...) debug_log(LOG_WARNING, fmt, ##__VA_ARGS__)
 	#define $err(fmt, ...) debug_log(LOG_ERROR, fmt, ##__VA_ARGS__)
 	#define $fatal(fmt, ...) debug_log(LOG_FATAL, fmt, ##__VA_ARGS__)
 
+	// Macros for enabling raw mode
 	#define $raw debug_start_raw()
 	#define $endraw debug_end_raw()
 
+	// Macros for printing strings and number arrays
 	#define $vs(str) debug_print_string(__FILE__, __func__, __LINE__, #str, (str))
-	#define $vd(arr, size) debug_print_number_array((arr), #arr, size, sizeof(int), debug_print_int, __FILE__, __func__, __LINE__)
-	#define $vu(arr, size) debug_print_number_array((arr), #arr, size, sizeof(unsigned int), debug_print_uint, __FILE__, __func__, __LINE__)
-	#define $vzu(arr, size) debug_print_number_array((arr), #arr, size, sizeof(size_t), debug_print_sizet, __FILE__, __func__, __LINE__)
-	#define $vhhd(arr, size) debug_print_number_array((arr), #arr, size, sizeof(char), debug_print_char, __FILE__, __func__, __LINE__)
+	#define $vd(arr, size) debug_print_number_array((arr), #arr, (size), sizeof(int), debug_print_int, __FILE__, __func__, __LINE__)
+	#define $vu(arr, size) debug_print_number_array((arr), #arr, (size), sizeof(unsigned int), debug_print_uint, __FILE__, __func__, __LINE__)
+	#define $vld(arr, size) debug_print_number_array((arr), #arr, (size), sizeof(long), debug_print_long, __FILE__, __func__, __LINE__)
+	#define $vlld(arr, size) debug_print_number_array((arr), #arr, (size), sizeof(long long), debug_print_long_long, __FILE__, __func__, __LINE__)
+	#define $vzu(arr, size) debug_print_number_array((arr), #arr, (size), sizeof(size_t), debug_print_sizet, __FILE__, __func__, __LINE__)
+	#define $vhhd(arr, size) debug_print_number_array((arr), #arr, (size), sizeof(char), debug_print_char, __FILE__, __func__, __LINE__)
+	#define $v_(print_func, arr, size) debug_print_number_array((arr), #arr, (size), sizeof(char), (print_func), __FILE__, __func__, __LINE__)
 
+	// Macros for printing single numbers
 	#define DEBUG_LOCATOR_PREFIX "(In " COLOR_FILE_NAME "%s" COLOR_RESET ", function " COLOR_FUNC_NAME "%s" COLOR_RESET ", line " COLOR_LINE_NUMBER "%d" COLOR_RESET ") "
 	#define $d(n) $debug(DEBUG_LOCATOR_PREFIX "(int) %s = %d", __FILE__, __func__, __LINE__, #n, (n))
 	#define $u(n) $debug(DEBUG_LOCATOR_PREFIX "(unsigned int) %s = %u", __FILE__, __func__, __LINE__, #n, (n))
+	#define $ld(n) $debug(DEBUG_LOCATOR_PREFIX "(long) %s = %ld", __FILE__, __func__, __LINE__, #n, (n))
+	#define $lld(n) $debug(DEBUG_LOCATOR_PREFIX "(long long) %s = %lld", __FILE__, __func__, __LINE__, #n, (n))
+	#define $hhd(n) $debug(DEBUG_LOCATOR_PREFIX "(char) %s = %hhd", __FILE__, __func__, __LINE__, #n, (n))
 	#define $zu(n) $debug(DEBUG_LOCATOR_PREFIX "(size_t) %s = %zu", __FILE__, __func__, __LINE__, #n, (n))
 
-	#define $xdi(item) debug_hex_dump_object((uint8_t*)&(item), sizeof(item), #item);
-	#define $xdv(arr, size) debug_hex_dump_object((uint8_t*)(arr), (size), #arr);
+	// Hex dumps
+	#define $xdi(item) debug_hex_dump_object((uint8_t*)&(item), sizeof(item), #item)
+	#define $xdv(arr, size) debug_hex_dump_object((uint8_t*)(arr), (size), #arr)
 
+	// Macros for printing errno
 	#define $errno debug_check_errno(__FILE__, __func__, __LINE__, NULL)
 	#define $cerrno(comment) debug_check_errno(__FILE__, __func__, __LINE__, comment)
 
+	// Macros for exiting on errno.
+	// WARNING: avoid using them in production code.
+	// Using these macros reduce code readability. Also they terminate the program,
+	// which in some cases can break its logic.
 	#define $xerrno if ($errno) exit(debug_saved_errno)
 	#define $xcerrno(comment) if ($cerrno(comment)) exit(debug_saved_errno)
 
@@ -139,15 +170,21 @@ void debug_end_raw();
 	#define $vs(str)
 	#define $vd(arr, size)
 	#define $vu(arr, size)
+	#define $vld(arr, size)
+	#define $vlld(arr, size)
 	#define $vzu(arr, size)
 	#define $vhhd(arr, size)
+	#define $v_(arr, size)
 
 	#define $d(n)
 	#define $u(n)
+	#define $ld(n)
+	#define $lld(n)
+	#define $hhd(n)
 	#define $zu(n)
 
-	#define $xdi(item);
-	#define $xdv(arr, size);
+	#define $xdi(item)
+	#define $xdv(arr, size)
 
 	#define $errno errno
 	#define $cerrno(reason) errno
@@ -156,6 +193,5 @@ void debug_end_raw();
 	#define $xcerrno(comment) if (errno) exit(errno)
 
 #endif
-
 
 #endif

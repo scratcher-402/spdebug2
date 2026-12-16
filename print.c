@@ -222,6 +222,8 @@ void debug_print_string(const char* file_name, const char* func_name, int line, 
 
 void debug_print_int_array(const char* file_name, const char* func_name, int line, const char* arr_name, const int* arr, size_t length) {
 	// Function is deprecated
+	$warn("Function debug_print_int_array is deprecated and will be removed in the future. Use $vd instead.");
+
 	if (arr_name == NULL) {
 		$warn("[debug_print_int_array] Array name is null. Falling back to default name (\"arr\")");
 		arr_name = "arr";
@@ -363,6 +365,14 @@ void debug_print_int(const void* number, int width) {
 
 void debug_print_uint(const void* number, int width) {
 	$debug("%*u", width, *(uint*)number);
+}
+
+void debug_print_long(const void* number, int width) {
+	$debug("%*ld", width, *(long*)number);
+}
+
+void debug_print_long_long(const void* number, int width) {
+	$debug("%*lld", width, *(long long*)number);
 }
 
 void debug_print_sizet(const void* number, int width) {

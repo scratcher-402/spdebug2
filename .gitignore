@@ -5,3 +5,5 @@ print_demo.o
 print_demo
 spdebug.h
 example
+libspdebug2.so
+example.log

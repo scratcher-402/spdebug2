@@ -20,6 +20,7 @@ LogMode debug_log_mode = LOG_MODE_AUTO;
 
 const char* level_tags[] = {
 	"DEBUG",
+	"VERBOSE",
 	"INFO",
 	"WARNING",
 	"ERROR",
@@ -28,6 +29,7 @@ const char* level_tags[] = {
 
 const char* console_level_tags[] = {
 	COLOR_DEBUG "DEBUG" COLOR_RESET,
+	COLOR_VERBOSE "VERBOSE" COLOR_RESET,
 	COLOR_INFO "INFO" COLOR_RESET,
 	COLOR_WARNING "WARNING" COLOR_RESET,
 	COLOR_ERROR "ERROR" COLOR_RESET,
